@@ -67,12 +67,19 @@ if (UNIX AND CMAKE_COMPILER_IS_GNUCXX)
     endif()
 endif()
 
-# Allow the library to be installed via "make install" and found with "find_package"
-
-include(GNUInstallDirs)
-install(TARGETS sqlite3
-    EXPORT ${PROJECT_NAME}Targets
-    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
-    ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
-    COMPONENT libraries)
-install(FILES sqlite3.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR} COMPONENT headers)
+# 安装规则：父 CMakeLists 中 option(SQLITECPP_INSTALL) 在 add_subdirectory(sqlite3) 之后才执行，
+# 故「缓存里已存在 SQLITECPP_INSTALL=OFF」（如 Saida 在 add_subdirectory 前 FORCE）时不安装；
+# 「未定义」时保持上游默认，仍安装 sqlite3，供独立构建 SQLiteCpp 使用。
+set(_SQLITE3_DO_INSTALL TRUE)
+if(DEFINED SQLITECPP_INSTALL AND NOT SQLITECPP_INSTALL)
+    set(_SQLITE3_DO_INSTALL FALSE)
+endif()
+if(_SQLITE3_DO_INSTALL)
+    include(GNUInstallDirs)
+    install(TARGETS sqlite3
+        EXPORT ${PROJECT_NAME}Targets
+        LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+        ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+        COMPONENT libraries)
+    install(FILES sqlite3.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR} COMPONENT headers)
+endif()
